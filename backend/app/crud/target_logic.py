@@ -105,7 +105,7 @@ def daily_sums(
             WaterLog.user_id == user_id, day.between(start, end)
         )
     else:
-        day = cast(func.timezone(_TZ_SQL, SleepLog.sleep_end), Date)
+        day = SleepLog.sleep_date
         stmt = select(day, func.sum(SleepLog.duration_minutes)).where(
             SleepLog.user_id == user_id, day.between(start, end)
         )
