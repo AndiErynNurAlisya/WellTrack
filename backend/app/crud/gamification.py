@@ -146,13 +146,18 @@ def award_new_badges(db: Session, user: User) -> list[BadgeResponse]:
 
 
 def process_new_log(
-    db: Session, user: User, source: LogSource, log_day: date, amount_base: Decimal
+    db: Session,
+    user: User,
+    source: LogSource,
+    log_day: date,
+    amount_base: Decimal,
+    tz_name: str | None = None,
 ) -> GamificationResult:
     """Dipanggil setelah log baru di-flush dan SEBELUM commit (satu transaksi).
     log_day = tanggal log; amount_base = menit (aktivitas, tidur) atau ml (air)."""
     db.refresh(user, with_for_update=True)  # kunci baris user: cegah balapan request
 
-    today = today_local()
+    today = today_local(tz_name)
     points = _points_for_log(db, user, source, today)
 
     current, longest = compute_streak(
@@ -197,7 +202,12 @@ def list_badges(
     return result
 
 
-def get_summary(db: Session, user: User) -> GamificationSummary:
+def get_summary(db: Session, user: User, tz_name: str | None = None) -> GamificationSummary:
+    today = today_local(tz_name)
+    if user.last_log_date and user.last_log_date < today - timedelta(days=1):
+        if user.current_streak != 0:
+            user.current_streak = 0
+            db.flush()
     return GamificationSummary(
         total_points=user.total_points,
         current_streak=user.current_streak,

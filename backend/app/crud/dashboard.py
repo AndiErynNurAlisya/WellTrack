@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal, Sequence
 
 from sqlalchemy import Numeric, cast, func, literal_column, select, union_all
@@ -42,8 +42,14 @@ def _recent_badges(db: Session, user_id: uuid.UUID) -> list[BadgeResponse]:
     return [gamification._badge_response(badge, earned_at) for badge, earned_at in rows]
 
 
-def get_dashboard(db: Session, user: User) -> DashboardResponse:
-    today = today_local()
+def get_dashboard(db: Session, user: User, tz_name: str | None = None) -> DashboardResponse:
+    today = today_local(tz_name)
+
+    # Jika pengguna melewati hari tanpa mencatat (lapsed streak), reset current_streak ke 0
+    if user.last_log_date and user.last_log_date < today - timedelta(days=1):
+        if user.current_streak != 0:
+            user.current_streak = 0
+            db.flush()
 
     act_total, act_count = db.execute(
         select(func.coalesce(func.sum(ActivityLog.duration_minutes), 0), func.count()).where(
@@ -66,7 +72,7 @@ def get_dashboard(db: Session, user: User) -> DashboardResponse:
         .where(Target.user_id == user.id, Target.status.in_(("draft", "aktif")))
         .order_by(Target.end_date)
     ).all()
-    responses = [target_crud.build_response(db, user, t) for t in open_targets]
+    responses = [target_crud.build_response(db, user, t, tz_name=tz_name) for t in open_targets]
     active_targets = [r for r in responses if r.status == "aktif"]
 
     return DashboardResponse(

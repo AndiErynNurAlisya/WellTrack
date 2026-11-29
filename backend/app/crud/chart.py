@@ -68,9 +68,13 @@ def bucketize(
 
 
 def get_chart(
-    db: Session, user: User, period: ChartPeriod, metric: ChartMetric | None = None
+    db: Session,
+    user: User,
+    period: ChartPeriod,
+    metric: ChartMetric | None = None,
+    tz_name: str | None = None,
 ) -> ChartResponse:
-    today = today_local()
+    today = today_local(tz_name)
     buckets = build_buckets(period, today)
     start, end = buckets[0][0], buckets[-1][1]
     fetch_end = min(end, today)

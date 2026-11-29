@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.core.timeutils import today_local
+from app.core.timeutils import max_allowed_date
 from app.schemas.common import DecimalNum, Notes
 from app.schemas.gamification import GamificationResult
 
@@ -21,7 +21,7 @@ MAX_ENTRY_ML = Decimal("5000")
 
 
 def _not_future(v: date | None) -> date | None:
-    if v is not None and v > today_local():
+    if v is not None and v > max_allowed_date():
         raise ValueError("Tanggal tidak boleh di masa depan.")
     return v
 

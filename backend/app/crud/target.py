@@ -56,8 +56,10 @@ def list_templates(
 
 
 # ---------- Helper ----------
-def _resolve_dates(start_date: date | None, duration_days: int) -> tuple[date, date, date]:
-    today = today_local()
+def _resolve_dates(
+    start_date: date | None, duration_days: int, tz_name: str | None = None
+) -> tuple[date, date, date]:
+    today = today_local(tz_name)
     start = start_date or today
     if start < today:
         raise InvalidTarget("Tanggal mulai tidak boleh sebelum hari ini.")
@@ -159,9 +161,11 @@ def _decide_status(target: Target, res: target_logic.ProgressResult, today: date
     return "draft"
 
 
-def build_response(db: Session, user: User, target: Target) -> TargetResponse:
+def build_response(
+    db: Session, user: User, target: Target, tz_name: str | None = None
+) -> TargetResponse:
     """Hitung progres real-time, sinkronkan status (lazy), lalu bentuk response."""
-    today = today_local()
+    today = today_local(tz_name)
     base = target_logic.to_base(target.target_value, target.unit)
     daily = target_logic.daily_sums(
         db, user.id, target.category, target.start_date, target.end_date

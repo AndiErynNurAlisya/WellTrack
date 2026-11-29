@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
-from app.core.timeutils import today_local
+from app.core.timeutils import max_allowed_date
 from app.schemas.common import Notes
 from app.schemas.gamification import GamificationResult
 
@@ -12,7 +12,7 @@ SleepQuality = Literal["buruk", "cukup", "baik"]
 
 
 def _not_future(v: date | None) -> date | None:
-    if v is not None and v > today_local():
+    if v is not None and v > max_allowed_date():
         raise ValueError("Tanggal tidak boleh di masa depan.")
     return v
 

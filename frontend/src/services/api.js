@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getActiveTimezone } from '../utils/dateUtils';
 
 const TOKEN_STORAGE_KEY = 'welltrack_access_token';
 const USER_STORAGE_KEY = 'welltrack_user_cache';
@@ -57,6 +58,7 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['X-Timezone'] = getActiveTimezone();
     return config;
   },
   (error) => Promise.reject(error)

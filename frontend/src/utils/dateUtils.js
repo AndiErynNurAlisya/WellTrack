@@ -1,7 +1,99 @@
-const WITA_TZ = import.meta.env.VITE_APP_TIMEZONE || 'Asia/Makassar';
+// Konfigurasi 3 Zona Waktu Resmi Indonesia (WIB, WITA, WIT)
+export const INDONESIA_TIMEZONES = {
+  WIB: {
+    key: 'WIB',
+    name: 'Waktu Indonesia Barat',
+    short: 'WIB',
+    offset: 'UTC+7',
+    offsetText: 'UTC+7',
+    label: 'UTC+7',
+    iana: 'Asia/Jakarta',
+    description: 'Jakarta, Sumatera, Jawa, Kalbar, Kalteng',
+  },
+  WITA: {
+    key: 'WITA',
+    name: 'Waktu Indonesia Tengah',
+    short: 'WITA',
+    offset: 'UTC+8',
+    offsetText: 'UTC+8',
+    label: 'UTC+8',
+    iana: 'Asia/Makassar',
+    description: 'Makassar, Bali, NTB, NTT, Kalsel, Kaltim, Sulawesi',
+  },
+  WIT: {
+    key: 'WIT',
+    name: 'Waktu Indonesia Timur',
+    short: 'WIT',
+    offset: 'UTC+9',
+    offsetText: 'UTC+9',
+    label: 'UTC+9',
+    iana: 'Asia/Jayapura',
+    description: 'Maluku, Maluku Utara, Papua',
+  },
+};
 
-// Simpan tanggal server terbaru dari /dashboard agar tidak pernah meleset
-// jika server memakai Asia/Jakarta sementara client Asia/Makassar
+const TIMEZONE_STORAGE_KEY = 'welltrack_indonesia_timezone';
+
+/**
+ * Mendeteksi zona waktu Indonesia berdasarkan jam perangkat (laptop / HP) pengguna.
+ */
+export function detectDeviceIndonesianTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz === 'Asia/Jakarta' || tz === 'Asia/Pontianak') return 'Asia/Jakarta';
+    if (tz === 'Asia/Jayapura') return 'Asia/Jayapura';
+    if (tz === 'Asia/Makassar' || tz === 'Asia/Ujung_Pandang') return 'Asia/Makassar';
+
+    // Deteksi berdasarkan UTC offset device
+    const offset = -new Date().getTimezoneOffset() / 60;
+    if (offset === 7) return 'Asia/Jakarta';
+    if (offset === 9) return 'Asia/Jayapura';
+    if (offset === 8) return 'Asia/Makassar';
+  } catch {
+    // fallback
+  }
+  return import.meta.env.VITE_APP_TIMEZONE || 'Asia/Makassar';
+}
+
+/**
+ * Mengambil zona waktu aktif yang dipilih atau dideteksi secara otomatis.
+ */
+export function getActiveTimezone() {
+  if (typeof localStorage !== 'undefined') {
+    const stored = localStorage.getItem(TIMEZONE_STORAGE_KEY);
+    if (stored && ['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].includes(stored)) {
+      return stored;
+    }
+  }
+  return detectDeviceIndonesianTimezone();
+}
+
+/**
+ * Menyimpan pilihan zona waktu pengguna dan memicu event pembaruan tampilan.
+ */
+export function setActiveTimezone(tzIana) {
+  if (['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'].includes(tzIana)) {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(TIMEZONE_STORAGE_KEY, tzIana);
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('welltrack:timezone-changed', { detail: { timezone: tzIana } }));
+    }
+  }
+}
+
+/**
+ * Mengambil metadata zona waktu aktif (nama, singkatan WIB/WITA/WIT, UTC offset).
+ */
+export function getTimezoneMeta(iana = getActiveTimezone()) {
+  if (iana === 'Asia/Jakarta') return INDONESIA_TIMEZONES.WIB;
+  if (iana === 'Asia/Jayapura') return INDONESIA_TIMEZONES.WIT;
+  return INDONESIA_TIMEZONES.WITA;
+}
+
+export const WITA_TZ = getActiveTimezone();
+
+// Simpan tanggal server terbaru dari /dashboard jika ada
 let cachedServerToday = null;
 
 export function setServerToday(dateStr) {
@@ -10,7 +102,7 @@ export function setServerToday(dateStr) {
   }
 }
 
-export function formatDateInZone(dateObj, timeZone = WITA_TZ) {
+export function formatDateInZone(dateObj, timeZone = getActiveTimezone()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -25,27 +117,20 @@ export function formatDateInZone(dateObj, timeZone = WITA_TZ) {
 }
 
 /**
- * Mengembalikan tanggal hari ini dalam format YYYY-MM-DD.
- * Menggunakan tanggal server jika sudah tersedia, atau minimum antara WITA dan WIB
- * agar tidak pernah ditolak sebagai "masa depan" oleh validator backend pada pukul 00:00-00:59 WITA.
+ * Mengembalikan tanggal hari ini dalam format YYYY-MM-DD sesuai zona waktu aktif.
  */
-export function getTodayDateString() {
-  if (cachedServerToday) {
-    return cachedServerToday;
-  }
+export function getTodayDateString(timeZone = getActiveTimezone()) {
   const now = new Date();
-  const witaDate = formatDateInZone(now, WITA_TZ);
-  const wibDate = formatDateInZone(now, 'Asia/Jakarta');
-  return witaDate < wibDate ? witaDate : wibDate;
+  return formatDateInZone(now, timeZone);
 }
 
 /**
- * Mengembalikan waktu saat ini di zona WITA dalam format HH:MM:SS atau HH:MM
+ * Mengembalikan waktu saat ini di zona waktu Indonesia terpilih (format HH:MM:SS atau HH:MM).
  */
-export function getCurrentTimeString(includeSeconds = false, offsetMinutes = 0) {
+export function getCurrentTimeString(includeSeconds = false, offsetMinutes = 0, timeZone = getActiveTimezone()) {
   const target = new Date(Date.now() + offsetMinutes * 60 * 1000);
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: WITA_TZ,
+    timeZone,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -82,7 +167,7 @@ export function extractHHMM(timeOrIso) {
     const dt = new Date(timeOrIso);
     if (Number.isNaN(dt.getTime())) return '';
     return new Intl.DateTimeFormat('en-GB', {
-      timeZone: WITA_TZ,
+      timeZone: getActiveTimezone(),
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -108,7 +193,7 @@ export function formatDateIndo(dateInput, options = { withDayName: false, shortM
     if (Number.isNaN(dt.getTime())) return String(dateInput);
 
     const fmtOptions = {
-      timeZone: WITA_TZ,
+      timeZone: getActiveTimezone(),
       day: 'numeric',
       month: options.shortMonth ? 'short' : 'long',
       year: 'numeric',

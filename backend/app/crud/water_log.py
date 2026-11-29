@@ -37,7 +37,7 @@ def to_ml(amount: Decimal, unit: str) -> Decimal:
 
 
 def create_water_log(
-    db: Session, user: User, data: WaterLogCreate
+    db: Session, user: User, data: WaterLogCreate, tz_name: str | None = None
 ) -> tuple[WaterLog, GamificationResult]:
     log = WaterLog(
         user_id=user.id,
@@ -50,7 +50,7 @@ def create_water_log(
     db.add(log)
     db.flush()
     result = gamification.process_new_log(
-        db, user, "air", data.log_date, to_ml(data.amount, data.unit)
+        db, user, "air", data.log_date, to_ml(data.amount, data.unit), tz_name=tz_name
     )
     db.commit()
     db.refresh(log)

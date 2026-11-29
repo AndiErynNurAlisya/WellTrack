@@ -34,6 +34,7 @@ import {
   ensureTimeWithSeconds,
   extractHHMM,
   formatDateIndo,
+  getTimezoneMeta,
 } from '../utils/dateUtils';
 import { parseApiError } from '../utils/errorParser';
 import { getExistingPushSubscription, subscribeToWebPush } from '../utils/webPush';
@@ -252,7 +253,7 @@ export default function ProfileSettingsPage() {
         showToast({
           type: 'success',
           title: 'Pengingat Ditambahkan',
-          message: `Pengingat ${REMINDER_TYPE_META[remType]?.label || remType} pukul ${remTime} WITA berhasil disimpan.`,
+          message: `Pengingat ${REMINDER_TYPE_META[remType]?.label || remType} pukul ${remTime} ${getTimezoneMeta().short} berhasil disimpan.`,
         });
       }
 
@@ -855,7 +856,7 @@ export default function ProfileSettingsPage() {
 
                   <div>
                     <label className="block text-xs font-bold text-surface-ink mb-1">
-                      Jam Pengingat (WITA)
+                      Jam Pengingat ({getTimezoneMeta().short})
                     </label>
                     <input
                       type="time"

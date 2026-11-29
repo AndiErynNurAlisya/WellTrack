@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.core.dependencies import CurrentUser, DbSession
+from app.core.dependencies import CurrentUser, DbSession, RequestTimezone
 from app.core.timeutils import today_local
 from app.crud import water_log as crud
 from app.schemas.water_log import (
@@ -22,8 +22,13 @@ NOT_FOUND = HTTPException(
 
 
 @router.post("", response_model=WaterLogCreateResponse, status_code=status.HTTP_201_CREATED)
-def create_water_log(payload: WaterLogCreate, db: DbSession, current_user: CurrentUser):
-    log, result = crud.create_water_log(db, current_user, payload)
+def create_water_log(
+    payload: WaterLogCreate,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
+    log, result = crud.create_water_log(db, current_user, payload, tz_name=tz_name)
     total = crud.get_daily_total(db, current_user.id, log.log_date)
     return WaterLogCreateResponse(
         data=WaterLogResponse.model_validate(log),

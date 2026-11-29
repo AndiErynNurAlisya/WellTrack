@@ -1,12 +1,13 @@
 import uuid
 from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.crud import gamification
 from app.schemas.gamification import GamificationResult
-from app.core.timeutils import APP_TZ
+from app.core.timeutils import APP_TZ, resolve_indonesia_tz
 from app.models.sleep_log import SleepLog
 from app.models.user import User
 from app.schemas.sleep_log import SleepLogCreate, SleepLogUpdate
@@ -25,7 +26,7 @@ class SleepOverlap(Exception):
 
 
 def compute_sleep_window(
-    sleep_date: date, start_time: time, end_time: time
+    sleep_date: date, start_time: time, end_time: time, tz: ZoneInfo | None = None
 ) -> tuple[datetime, datetime, int]:
     """Fungsi murni (tanpa database) untuk FR-15.
 
@@ -35,8 +36,9 @@ def compute_sleep_window(
     if start_time == end_time:
         raise InvalidSleepTime("Waktu tidur dan waktu bangun tidak boleh sama.")
 
-    start = datetime.combine(sleep_date, start_time, tzinfo=APP_TZ)
-    end = datetime.combine(sleep_date, end_time, tzinfo=APP_TZ)
+    target_tz = tz or APP_TZ
+    start = datetime.combine(sleep_date, start_time, tzinfo=target_tz)
+    end = datetime.combine(sleep_date, end_time, tzinfo=target_tz)
     if end <= start:
         end += timedelta(days=1)
 
@@ -70,10 +72,11 @@ def _has_overlap(
 
 
 def create_sleep_log(
-    db: Session, user: User, data: SleepLogCreate
+    db: Session, user: User, data: SleepLogCreate, tz_name: str | None = None
 ) -> tuple[SleepLog, GamificationResult]:
+    user_tz = resolve_indonesia_tz(tz_name)
     start, end, minutes = compute_sleep_window(
-        data.sleep_date, data.sleep_start_time, data.sleep_end_time
+        data.sleep_date, data.sleep_start_time, data.sleep_end_time, tz=user_tz
     )
     if _has_overlap(db, user.id, start, end):
         raise SleepOverlap
@@ -90,7 +93,7 @@ def create_sleep_log(
     db.add(log)
     db.flush()
     result = gamification.process_new_log(
-        db, user, "tidur", end.date(), Decimal(minutes)
+        db, user, "tidur", data.sleep_date, Decimal(minutes), tz_name=tz_name
     )
     db.commit()
     db.refresh(log)

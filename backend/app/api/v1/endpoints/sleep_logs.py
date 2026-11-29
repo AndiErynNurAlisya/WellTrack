@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.core.dependencies import CurrentUser, DbSession
+from app.core.dependencies import CurrentUser, DbSession, RequestTimezone
 from app.crud import sleep_log as crud
 from app.schemas.sleep_log import (
     SleepLogCreate,
@@ -24,9 +24,14 @@ OVERLAP = HTTPException(
 
 
 @router.post("", response_model=SleepLogCreateResponse, status_code=status.HTTP_201_CREATED)
-def create_sleep_log(payload: SleepLogCreate, db: DbSession, current_user: CurrentUser):
+def create_sleep_log(
+    payload: SleepLogCreate,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
     try:
-        log, result = crud.create_sleep_log(db, current_user, payload)
+        log, result = crud.create_sleep_log(db, current_user, payload, tz_name=tz_name)
     except crud.InvalidSleepTime as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.message)
     except crud.SleepOverlap:

@@ -14,7 +14,7 @@ NULLABLE_FIELDS = {"notes"}
 
 
 def create_activity_log(
-    db: Session, user: User, data: ActivityLogCreate
+    db: Session, user: User, data: ActivityLogCreate, tz_name: str | None = None
 ) -> tuple[ActivityLog, GamificationResult]:
     log = ActivityLog(
         user_id=user.id,
@@ -27,7 +27,7 @@ def create_activity_log(
     db.add(log)
     db.flush()
     result = gamification.process_new_log(
-        db, user, "aktivitas", data.activity_date, Decimal(data.duration_minutes)
+        db, user, "aktivitas", data.activity_date, Decimal(data.duration_minutes), tz_name=tz_name
     )
     db.commit()
     db.refresh(log)

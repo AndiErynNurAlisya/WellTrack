@@ -2,7 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.core.dependencies import CurrentUser, DbSession
+from app.core.dependencies import CurrentUser, DbSession, RequestTimezone
 from app.crud import dashboard as crud
 from app.schemas.dashboard import DashboardResponse, HistoryResponse
 
@@ -10,8 +10,12 @@ router = APIRouter(tags=["Dashboard"])
 
 
 @router.get("/dashboard", response_model=DashboardResponse)
-def read_dashboard(db: DbSession, current_user: CurrentUser):
-    result = crud.get_dashboard(db, current_user)
+def read_dashboard(
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
+    result = crud.get_dashboard(db, current_user, tz_name=tz_name)
     db.commit()  # status target bisa berubah saat dibaca (lazy)
     return result
 

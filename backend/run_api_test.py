@@ -14,6 +14,7 @@ Menguji 100% seluruh endpoint REST API (35 Endpoint):
 11. Grafik & Agregasi: GET /charts (harian & mingguan)
 12. Keamanan & Isolasi Data Antar-Pengguna (User A vs User B)
 13. Validasi Error Bahasa Indonesia (HTTP 422)
+14. Dukungan 3 Zona Waktu Indonesia: WIB, WITA, WIT via Header X-Timezone
 
 Cara menjalankan:
     cd backend
@@ -101,6 +102,7 @@ class FullAPITester:
         self.test_group_charts()
         self.test_group_security_isolation()
         self.test_group_validation_errors()
+        self.test_group_indonesian_timezones()
 
         elapsed = time.time() - start_time
         total = self.passed + self.failed
@@ -758,6 +760,85 @@ class FullAPITester:
             r_water_over.status_code == 422,
             f"Status: {r_water_over.status_code}",
         )
+
+    # 14. 3 Zona Waktu Indonesia (WIB, WITA, WIT)
+    def test_group_indonesian_timezones(self):
+        print(f"\n{BOLD}14. Dukungan 3 Zona Waktu Indonesia (WIB, WITA, WIT & Header X-Timezone){RESET}")
+
+        # Test 1: Dashboard dengan X-Timezone: Asia/Jakarta (WIB)
+        h_wib = self._auth_headers(self.token_a)
+        h_wib["X-Timezone"] = "Asia/Jakarta"
+        r_wib = requests.get(f"{self.base_url}/dashboard", headers=h_wib)
+        self.assert_test(
+            "GET /dashboard dengan X-Timezone: Asia/Jakarta (WIB) -> 200 OK",
+            r_wib.status_code == 200 and "total_points" in r_wib.json(),
+            f"Status: {r_wib.status_code}",
+        )
+
+        # Test 2: Dashboard dengan X-Timezone: Asia/Makassar (WITA)
+        h_wita = self._auth_headers(self.token_a)
+        h_wita["X-Timezone"] = "Asia/Makassar"
+        r_wita = requests.get(f"{self.base_url}/dashboard", headers=h_wita)
+        self.assert_test(
+            "GET /dashboard dengan X-Timezone: Asia/Makassar (WITA) -> 200 OK",
+            r_wita.status_code == 200 and "total_points" in r_wita.json(),
+            f"Status: {r_wita.status_code}",
+        )
+
+        # Test 3: Dashboard dengan X-Timezone: Asia/Jayapura (WIT)
+        h_wit = self._auth_headers(self.token_a)
+        h_wit["X-Timezone"] = "Asia/Jayapura"
+        r_wit = requests.get(f"{self.base_url}/dashboard", headers=h_wit)
+        self.assert_test(
+            "GET /dashboard dengan X-Timezone: Asia/Jayapura (WIT) -> 200 OK",
+            r_wit.status_code == 200 and "total_points" in r_wit.json(),
+            f"Status: {r_wit.status_code}",
+        )
+
+        # Test 4: Dashboard dengan zona waktu asing -> Fallback aman ke WITA (200 OK)
+        h_foreign = self._auth_headers(self.token_a)
+        h_foreign["X-Timezone"] = "America/New_York"
+        r_foreign = requests.get(f"{self.base_url}/dashboard", headers=h_foreign)
+        self.assert_test(
+            "GET /dashboard dengan zona waktu di luar Indonesia -> Fallback aman ke WITA (200 OK)",
+            r_foreign.status_code == 200 and "total_points" in r_foreign.json(),
+            f"Status: {r_foreign.status_code}",
+        )
+
+        # Test 5: Charts harian dengan X-Timezone: WIB
+        r_chart_wib = requests.get(f"{self.base_url}/charts?period=harian&metric=air", headers=h_wib)
+        self.assert_test(
+            "GET /charts?period=harian dengan X-Timezone: Asia/Jakarta (WIB) -> 200 OK",
+            r_chart_wib.status_code == 200 and "series" in r_chart_wib.json(),
+            f"Status: {r_chart_wib.status_code}",
+        )
+
+        # Test 6: Charts mingguan dengan X-Timezone: WIT
+        r_chart_wit = requests.get(f"{self.base_url}/charts?period=mingguan&metric=aktivitas", headers=h_wit)
+        self.assert_test(
+            "GET /charts?period=mingguan dengan X-Timezone: Asia/Jayapura (WIT) -> 200 OK",
+            r_chart_wit.status_code == 200 and "series" in r_chart_wit.json(),
+            f"Status: {r_chart_wit.status_code}",
+        )
+
+        # Test 7: Catat tidur dengan X-Timezone: Asia/Jakarta (WIB)
+        sleep_payload = {
+            "sleep_date": self.today_str,
+            "sleep_start_time": "23:00:00",
+            "sleep_end_time": "07:00:00",
+            "quality": "baik",
+        }
+        r_sleep = requests.post(f"{self.base_url}/sleep-logs", json=sleep_payload, headers=h_wib)
+        dur = r_sleep.json().get("data", {}).get("duration_minutes") if r_sleep.status_code == 201 else None
+        self.assert_test(
+            "POST /sleep-logs dengan X-Timezone: Asia/Jakarta -> 201 Created & durasi 480 menit",
+            r_sleep.status_code == 201 and dur == 480,
+            f"Status: {r_sleep.status_code}, Body: {r_sleep.text[:100]}",
+        )
+        if r_sleep.status_code == 201:
+            sid = r_sleep.json().get("data", {}).get("id")
+            if sid:
+                requests.delete(f"{self.base_url}/sleep-logs/{sid}", headers=h_wib)
 
 
 def main():

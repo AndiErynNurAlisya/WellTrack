@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.core.dependencies import CurrentUser, DbSession
+from app.core.dependencies import CurrentUser, DbSession, RequestTimezone
 from app.crud import activity_log as crud
 from app.schemas.activity_log import (
     ActivityLogCreate,
@@ -21,9 +21,12 @@ NOT_FOUND = HTTPException(
 
 @router.post("", response_model=ActivityLogCreateResponse, status_code=status.HTTP_201_CREATED)
 def create_activity_log(
-    payload: ActivityLogCreate, db: DbSession, current_user: CurrentUser
+    payload: ActivityLogCreate,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
 ):
-    log, result = crud.create_activity_log(db, current_user, payload)
+    log, result = crud.create_activity_log(db, current_user, payload, tz_name=tz_name)
     return ActivityLogCreateResponse(
         data=ActivityLogResponse.model_validate(log), gamification=result
     )

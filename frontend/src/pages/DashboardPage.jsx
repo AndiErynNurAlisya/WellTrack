@@ -45,6 +45,7 @@ import {
   formatNumberId,
   getCurrentTimeString,
   getTodayDateString,
+  getTimezoneMeta,
   setServerToday,
 } from '../utils/dateUtils';
 import { parseApiError } from '../utils/errorParser';
@@ -470,7 +471,7 @@ export default function DashboardPage() {
                     : `Kurang ${formatMinutesToHours(sleepGoalMins - todaySleepMinutes)} lagi`}
                 </p>
                 <p className="mt-0.5 text-[11px] text-surface-sub">
-                  🕒 {extractHHMM(lastSleep.sleep_start)} – {extractHHMM(lastSleep.sleep_end)} WITA
+                  🕒 {extractHHMM(lastSleep.sleep_start)} – {extractHHMM(lastSleep.sleep_end)} {getTimezoneMeta().short}
                 </p>
               </>
             ) : (

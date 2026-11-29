@@ -6,7 +6,9 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   Flame,
+  Globe,
   LayoutDashboard,
   LogOut,
   PlusCircle,
@@ -18,7 +20,16 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { reminderApi } from '../../services/api';
 import { MEDICAL_DISCLAIMER, REMINDER_TYPE_META } from '../../utils/constants';
-import { extractHHMM, formatDateIndo, getCurrentTimeString, getTodayDateString } from '../../utils/dateUtils';
+import {
+  extractHHMM,
+  formatDateIndo,
+  getCurrentTimeString,
+  getTodayDateString,
+  getActiveTimezone,
+  setActiveTimezone,
+  getTimezoneMeta,
+  INDONESIA_TIMEZONES,
+} from '../../utils/dateUtils';
 import BrandLogo from '../common/BrandLogo';
 import UserAvatar from '../common/UserAvatar';
 import QuickLogModal from '../modals/QuickLogModal';
@@ -43,6 +54,16 @@ export default function AppLayout() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [activeReminders, setActiveReminders] = useState([]);
+  const [currentTz, setCurrentTz] = useState(getActiveTimezone());
+  const [tzMenuOpen, setTzMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onTzChange = () => {
+      setCurrentTz(getActiveTimezone());
+    };
+    window.addEventListener('welltrack:timezone-changed', onTzChange);
+    return () => window.removeEventListener('welltrack:timezone-changed', onTzChange);
+  }, []);
 
   const openQuickLog = (tab = 'air') => {
     setQuickModalTab(tab);
@@ -93,9 +114,10 @@ export default function AppLayout() {
               label: `Pengingat ${rem.reminder_type}`,
               desc: 'Saatnya mencatat kebiasaan sehat Anda di WellTrack!',
             };
+            const tzMeta = getTimezoneMeta(currentTz);
             showToast({
               type: 'info',
-              title: `🔔 ${meta.label} (${remHHMM} WITA)`,
+              title: `🔔 ${meta.label} (${remHHMM} ${tzMeta.short})`,
               message: meta.desc,
               duration: 8000,
             });
@@ -201,17 +223,86 @@ export default function AppLayout() {
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-            {/* Mobile Brand Logo / Desktop Date Badge */}
-            <div className="flex items-center gap-3 min-w-0">
+            {/* Mobile Brand Logo / Desktop Date Badge / Timezone Selector */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <div className="md:hidden">
                 <BrandLogo size="sm" />
               </div>
               <div className="hidden md:flex items-center gap-2 rounded-xl bg-surface-soft px-3.5 py-2 text-xs font-semibold text-surface-ink border border-surface-accent/50">
                 <Calendar className="h-4 w-4 text-brand-600 shrink-0" />
                 <span>{todayFormatted}</span>
-                <span className="text-[10px] font-bold text-brand-700 bg-brand-100 px-1.5 py-0.5 rounded-md">
-                  WITA
-                </span>
+              </div>
+
+              {/* Timezone Switcher Dropdown (WIB / WITA / WIT) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setTzMenuOpen(!tzMenuOpen)}
+                  className="flex items-center gap-1.5 rounded-xl bg-brand-50 hover:bg-brand-100/80 px-2.5 py-1.5 text-xs font-bold text-brand-800 border border-brand-200/60 transition-colors"
+                  title="Pilih Zona Waktu Indonesia (WIB / WITA / WIT)"
+                  aria-label="Pilih Zona Waktu Indonesia"
+                >
+                  <Globe className="h-3.5 w-3.5 text-brand-600 shrink-0" />
+                  <span>{getTimezoneMeta(currentTz).short}</span>
+                  <span className="hidden sm:inline text-[11px] font-medium text-brand-700">({getTimezoneMeta(currentTz).offset || getTimezoneMeta(currentTz).offsetText})</span>
+                  <ChevronDown className={`h-3 w-3 text-brand-600 transition-transform ${tzMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {tzMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setTzMenuOpen(false)}
+                    />
+                    <div className="absolute left-0 mt-1.5 w-60 rounded-2xl bg-white shadow-xl border border-slate-200/80 p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                      <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                        Zona Waktu Indonesia
+                      </div>
+                      <div className="space-y-1">
+                        {Object.values(INDONESIA_TIMEZONES).map((tz) => {
+                          const isSelected = currentTz === tz.iana;
+                          return (
+                            <button
+                              key={tz.iana}
+                              type="button"
+                              onClick={() => {
+                                setActiveTimezone(tz.iana);
+                                setTzMenuOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xl transition-colors ${
+                                isSelected
+                                  ? 'bg-brand-600 text-white'
+                                  : 'text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <div className="flex flex-col text-left">
+                                <span className="font-bold">{tz.short} · {tz.name}</span>
+                                <span className={`text-[10px] ${isSelected ? 'text-brand-100' : 'text-slate-500'}`}>
+                                  {tz.offset} ({tz.label})
+                                </span>
+                              </div>
+                              {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 pt-1 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            localStorage.removeItem('welltrack_timezone');
+                            window.dispatchEvent(new CustomEvent('welltrack:timezone-changed'));
+                            setTzMenuOpen(false);
+                          }}
+                          className="w-full text-left px-3 py-1.5 text-[11px] text-slate-500 hover:text-brand-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-1.5"
+                        >
+                          <span>🔄</span>
+                          <span>Reset ke Deteksi Laptop</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -349,7 +440,7 @@ export default function AppLayout() {
         onClose={() => setLogoutConfirmOpen(false)}
         onConfirm={handleConfirmLogout}
         title="Keluar dari Akun WellTrack?"
-        description="Token sesi Anda akan dihapus dari perangkat ini sesuai standar keamanan (NFR-07). Anda dapat masuk kembali kapan saja."
+        description="Token sesi Anda akan dihapus dari perangkat ini demi keamanan. Anda dapat masuk kembali kapan saja."
         confirmText="Ya, Keluar"
         cancelText="Batal"
         variant="danger"

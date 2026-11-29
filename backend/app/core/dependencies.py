@@ -1,7 +1,7 @@
 from collections.abc import Generator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -46,3 +46,12 @@ def get_current_user(
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_request_timezone(
+    x_timezone: Annotated[str | None, Header(alias="X-Timezone")] = None,
+) -> str | None:
+    return x_timezone
+
+
+RequestTimezone = Annotated[str | None, Depends(get_request_timezone)]
