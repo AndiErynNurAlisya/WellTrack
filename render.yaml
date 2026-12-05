@@ -2,6 +2,8 @@ services:
   - type: web
     name: welltrack-api
     runtime: python
+    region: singapore
+    rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -16,6 +18,12 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: APP_TIMEZONE
-        value: Asia/Jakarta
+        value: Asia/Makassar
       - key: DEBUG
         value: "false"
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CLAIMS_EMAIL
+        value: mailto:admin@welltrack.local
