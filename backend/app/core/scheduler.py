@@ -48,9 +48,8 @@ def _check_reminders_sync() -> None:
                 reminder.reminder_type,
                 (f"Pengingat {reminder.reminder_type}", "Waktunya mencatat kebiasaan sehat Anda!"),
             )
-            time_str = current_time_norm.strftime("%H:%M")
             payload = {
-                "title": f"WellTrack: {title_prefix} ({time_str}) 🔔",
+                "title": f"WellTrack: {title_prefix} 🔔",
                 "body": default_desc,
                 "url": "/dashboard",
                 "reminder_type": reminder.reminder_type,

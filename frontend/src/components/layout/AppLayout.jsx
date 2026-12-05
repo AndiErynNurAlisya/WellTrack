@@ -94,7 +94,7 @@ export default function AppLayout() {
     return () => {
       mounted = false;
     };
-  }, [refreshTick]);
+  }, [refreshTick, currentTz]);
 
   // Check active reminders against current WITA HH:MM every 30s
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function AppLayout() {
       });
     }, 30000);
     return () => clearInterval(interval);
-  }, [activeReminders, showToast]);
+  }, [activeReminders, showToast, currentTz]);
 
   const handleConfirmLogout = async () => {
     setIsLoggingOut(true);

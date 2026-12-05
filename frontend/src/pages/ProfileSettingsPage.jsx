@@ -226,6 +226,14 @@ export default function ProfileSettingsPage() {
     fetchReminders();
   }, [fetchReminders]);
 
+  useEffect(() => {
+    const onTzChange = () => {
+      fetchReminders();
+    };
+    window.addEventListener('welltrack:timezone-changed', onTzChange);
+    return () => window.removeEventListener('welltrack:timezone-changed', onTzChange);
+  }, [fetchReminders]);
+
   const handleSaveReminder = async (e) => {
     e.preventDefault();
     if (isSubmittingReminder) return;

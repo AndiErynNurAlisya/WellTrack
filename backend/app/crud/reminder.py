@@ -8,10 +8,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.timeutils import convert_time_from_app_tz, convert_time_to_app_tz
 from app.models.push_subscription import PushSubscription
 from app.models.reminder import Reminder
 from app.models.user import User
-from app.schemas.reminder import PushSubscriptionCreate, ReminderCreate, ReminderUpdate
+from app.schemas.reminder import (
+    PushSubscriptionCreate,
+    ReminderCreate,
+    ReminderResponse,
+    ReminderUpdate,
+)
 
 logger = logging.getLogger("welltrack.webpush")
 
@@ -58,7 +64,22 @@ def _has_duplicate(
     return (db.scalar(stmt) or 0) > 0
 
 
-def create_reminder(db: Session, user: User, data: ReminderCreate) -> Reminder:
+def to_response(reminder: Reminder, tz_name: str | None = None) -> ReminderResponse:
+    """Membentuk respons pengingat dengan jam yang dikonversi ke zona waktu user."""
+    return ReminderResponse(
+        id=reminder.id,
+        reminder_type=reminder.reminder_type,
+        reminder_time=convert_time_from_app_tz(reminder.reminder_time, tz_name),
+        frequency=reminder.frequency,
+        is_active=reminder.is_active,
+        created_at=reminder.created_at,
+        updated_at=reminder.updated_at,
+    )
+
+
+def create_reminder(
+    db: Session, user: User, data: ReminderCreate, tz_name: str | None = None
+) -> Reminder:
     count = db.scalar(
         select(func.count()).select_from(Reminder).where(Reminder.user_id == user.id)
     ) or 0
@@ -67,7 +88,7 @@ def create_reminder(db: Session, user: User, data: ReminderCreate) -> Reminder:
             f"Jumlah pengingat maksimal {MAX_REMINDERS_PER_USER} per pengguna."
         )
 
-    rtime = normalize_time(data.reminder_time)
+    rtime = convert_time_to_app_tz(normalize_time(data.reminder_time), tz_name)
     if _has_duplicate(db, user.id, data.reminder_type, rtime):
         raise DuplicateReminder("Pengingat dengan jenis dan jam yang sama sudah ada.")
 
@@ -107,10 +128,14 @@ def list_reminders(
     return list(db.scalars(stmt))
 
 
-def update_reminder(db: Session, reminder: Reminder, data: ReminderUpdate) -> Reminder:
+def update_reminder(
+    db: Session, reminder: Reminder, data: ReminderUpdate, tz_name: str | None = None
+) -> Reminder:
     changes = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
     if "reminder_time" in changes:
-        changes["reminder_time"] = normalize_time(changes["reminder_time"])
+        changes["reminder_time"] = convert_time_to_app_tz(
+            normalize_time(changes["reminder_time"]), tz_name
+        )
 
     new_type = changes.get("reminder_type", reminder.reminder_type)
     new_time = changes.get("reminder_time", reminder.reminder_time)

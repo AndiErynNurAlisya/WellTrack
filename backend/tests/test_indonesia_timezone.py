@@ -20,6 +20,8 @@ from app.core.dependencies import get_request_timezone
 from app.core.timeutils import (
     APP_TZ,
     INDONESIA_TIMEZONES,
+    convert_time_from_app_tz,
+    convert_time_to_app_tz,
     max_allowed_date,
     now_local,
     resolve_indonesia_tz,
@@ -162,3 +164,15 @@ def test_get_request_timezone_header_dependency():
     assert get_request_timezone(x_timezone="Asia/Jakarta") == "Asia/Jakarta"
     assert get_request_timezone(x_timezone=None) is None
     assert get_request_timezone() is None
+
+
+def test_reminder_time_conversion_across_zones():
+    """Memastikan jam pengingat antar WIB/WITA/WIT konsisten terhadap APP_TZ."""
+    stored_from_wib = convert_time_to_app_tz(time(14, 15), "WIB")
+    stored_from_wita = convert_time_to_app_tz(time(15, 15), "WITA")
+    stored_from_wit = convert_time_to_app_tz(time(16, 15), "WIT")
+
+    assert stored_from_wib == stored_from_wita == stored_from_wit
+    assert convert_time_from_app_tz(stored_from_wib, "WIB") == time(14, 15)
+    assert convert_time_from_app_tz(stored_from_wib, "WITA") == time(15, 15)
+    assert convert_time_from_app_tz(stored_from_wib, "WIT") == time(16, 15)

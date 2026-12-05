@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 from app.core.config import settings
@@ -48,4 +48,29 @@ def max_allowed_date() -> date:
     Dengan demikian, pengguna di WIB, WITA, maupun WIT tidak akan pernah ditolak
     saat mencatat aktivitas pada pergantian hari."""
     return datetime.now(ZoneInfo("Asia/Jayapura")).date()
+
+
+def _shift_time(t: time, src_tz: ZoneInfo, dst_tz: ZoneInfo) -> time:
+    """Menggeser waktu (tanpa tanggal) dari src_tz ke dst_tz secara konsisten."""
+    base_date = datetime.now(APP_TZ).date()
+    dt_src = datetime.combine(
+        base_date, t.replace(second=0, microsecond=0, tzinfo=None), tzinfo=src_tz
+    )
+    return dt_src.astimezone(dst_tz).time().replace(second=0, microsecond=0, tzinfo=None)
+
+
+def convert_time_to_app_tz(t: time, tz_name: str | None = None) -> time:
+    """Mengonversi jam input dari zona waktu user (WIB/WITA/WIT) ke zona server APP_TZ."""
+    user_tz = resolve_indonesia_tz(tz_name)
+    if user_tz == APP_TZ:
+        return t.replace(second=0, microsecond=0, tzinfo=None)
+    return _shift_time(t, user_tz, APP_TZ)
+
+
+def convert_time_from_app_tz(t: time, tz_name: str | None = None) -> time:
+    """Mengonversi jam dari zona server APP_TZ ke zona waktu user (WIB/WITA/WIT)."""
+    user_tz = resolve_indonesia_tz(tz_name)
+    if user_tz == APP_TZ:
+        return t.replace(second=0, microsecond=0, tzinfo=None)
+    return _shift_time(t, APP_TZ, user_tz)
 

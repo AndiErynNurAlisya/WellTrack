@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app.core.config import settings
-from app.core.dependencies import CurrentUser, DbSession
+from app.core.dependencies import CurrentUser, DbSession, RequestTimezone
 from app.crud import reminder as crud
 from app.schemas.reminder import (
     PushSubscriptionCreate,
@@ -32,9 +32,15 @@ def _error(e: crud.ReminderError) -> HTTPException:
 
 
 @router.post("", response_model=ReminderResponse, status_code=status.HTTP_201_CREATED)
-def create_reminder(payload: ReminderCreate, db: DbSession, current_user: CurrentUser):
+def create_reminder(
+    payload: ReminderCreate,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
     try:
-        return crud.create_reminder(db, current_user, payload)
+        created = crud.create_reminder(db, current_user, payload, tz_name=tz_name)
+        return crud.to_response(created, tz_name=tz_name)
     except crud.ReminderError as e:
         raise _error(e)
 
@@ -45,8 +51,10 @@ def list_reminders(
     current_user: CurrentUser,
     is_active: bool | None = None,
     reminder_type: ReminderType | None = None,
+    tz_name: RequestTimezone = None,
 ):
-    return crud.list_reminders(db, current_user.id, is_active, reminder_type)
+    items = crud.list_reminders(db, current_user.id, is_active, reminder_type)
+    return [crud.to_response(item, tz_name=tz_name) for item in items]
 
 
 # ==========================================
@@ -108,11 +116,16 @@ def test_push_notification(
 
 
 @router.get("/{reminder_id}", response_model=ReminderResponse)
-def get_reminder(reminder_id: uuid.UUID, db: DbSession, current_user: CurrentUser):
+def get_reminder(
+    reminder_id: uuid.UUID,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
     reminder = crud.get_reminder(db, current_user.id, reminder_id)
     if reminder is None:
         raise NOT_FOUND
-    return reminder
+    return crud.to_response(reminder, tz_name=tz_name)
 
 
 @router.patch("/{reminder_id}", response_model=ReminderResponse)
@@ -121,22 +134,30 @@ def update_reminder(
     payload: ReminderUpdate,
     db: DbSession,
     current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
 ):
     reminder = crud.get_reminder(db, current_user.id, reminder_id)
     if reminder is None:
         raise NOT_FOUND
     try:
-        return crud.update_reminder(db, reminder, payload)
+        updated = crud.update_reminder(db, reminder, payload, tz_name=tz_name)
+        return crud.to_response(updated, tz_name=tz_name)
     except crud.ReminderError as e:
         raise _error(e)
 
 
 @router.post("/{reminder_id}/toggle", response_model=ReminderResponse)
-def toggle_reminder(reminder_id: uuid.UUID, db: DbSession, current_user: CurrentUser):
+def toggle_reminder(
+    reminder_id: uuid.UUID,
+    db: DbSession,
+    current_user: CurrentUser,
+    tz_name: RequestTimezone = None,
+):
     reminder = crud.get_reminder(db, current_user.id, reminder_id)
     if reminder is None:
         raise NOT_FOUND
-    return crud.toggle_reminder(db, reminder)
+    toggled = crud.toggle_reminder(db, reminder)
+    return crud.to_response(toggled, tz_name=tz_name)
 
 
 @router.delete("/{reminder_id}", status_code=status.HTTP_204_NO_CONTENT)
