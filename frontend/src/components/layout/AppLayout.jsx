@@ -151,7 +151,7 @@ export default function AppLayout() {
   const todayFormatted = formatDateIndo(getTodayDateString(), { withDayName: true, shortMonth: true });
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-surface-bg text-surface-ink overflow-x-hidden">
+    <div className="min-h-screen flex flex-col md:flex-row bg-surface-bg text-surface-ink overflow-x-clip">
       {/* ================= DESKTOP SIDEBAR ================= */}
       <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30 select-none">
         <div className="p-6 flex items-center justify-between">
@@ -221,11 +221,11 @@ export default function AppLayout() {
       {/* ================= MAIN CONTENT WRAPPER ================= */}
       <div className="flex-1 flex flex-col md:pl-64 lg:pl-72 min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 py-3">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
             {/* Mobile Brand Logo / Desktop Date Badge / Timezone Selector */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="md:hidden">
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+              <div className="md:hidden shrink-0">
                 <BrandLogo size="sm" />
               </div>
               <div className="hidden md:flex items-center gap-2 rounded-xl bg-surface-soft px-3.5 py-2 text-xs font-semibold text-surface-ink border border-surface-accent/50">
@@ -234,11 +234,11 @@ export default function AppLayout() {
               </div>
 
               {/* Timezone Switcher Dropdown (WIB / WITA / WIT) */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setTzMenuOpen(!tzMenuOpen)}
-                  className="flex items-center gap-1.5 rounded-xl bg-brand-50 hover:bg-brand-100/80 px-2.5 py-1.5 text-xs font-bold text-brand-800 border border-brand-200/60 transition-colors"
+                  className="flex items-center gap-1 sm:gap-1.5 rounded-xl bg-brand-50 hover:bg-brand-100/80 px-2 sm:px-2.5 py-1.5 text-xs font-bold text-brand-800 border border-brand-200/60 transition-colors min-h-[36px] sm:min-h-0"
                   title="Pilih Zona Waktu Indonesia (WIB / WITA / WIT)"
                   aria-label="Pilih Zona Waktu Indonesia"
                 >
@@ -254,7 +254,7 @@ export default function AppLayout() {
                       className="fixed inset-0 z-40"
                       onClick={() => setTzMenuOpen(false)}
                     />
-                    <div className="absolute left-0 mt-1.5 w-60 rounded-2xl bg-white shadow-xl border border-slate-200/80 p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:left-0 sm:top-auto sm:mt-1.5 sm:w-60 rounded-2xl bg-white shadow-xl border border-slate-200/80 p-2 z-50 animate-in fade-in zoom-in-95 duration-100">
                       <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                         Zona Waktu Indonesia
                       </div>
@@ -307,36 +307,36 @@ export default function AppLayout() {
             </div>
 
             {/* Right Status Pills & User Profile */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               {/* Streak Pill */}
               <button
                 type="button"
                 onClick={() => navigate('/gamification')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFDDB8]/70 hover:bg-[#FFDDB8] px-2.5 sm:px-3.5 py-2 text-xs font-extrabold text-[#825100] transition-colors min-h-[40px]"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#FFDDB8]/70 hover:bg-[#FFDDB8] px-3.5 py-2 text-xs font-extrabold text-[#825100] transition-colors min-h-[40px]"
                 title="Streak Harian Saat Ini"
               >
                 <Flame className="h-4 w-4 text-[#A36700] fill-[#A36700] shrink-0" />
                 <span>{user?.current_streak ?? 0}</span>
-                <span className="hidden sm:inline">Hari Streak</span>
+                <span>Hari Streak</span>
               </button>
 
               {/* Total Points Pill */}
               <button
                 type="button"
                 onClick={() => navigate('/gamification')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#85F8C4]/45 hover:bg-[#85F8C4]/70 px-2.5 sm:px-3.5 py-2 text-xs font-extrabold text-[#005137] transition-colors min-h-[40px]"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#85F8C4]/45 hover:bg-[#85F8C4]/70 px-3.5 py-2 text-xs font-extrabold text-[#005137] transition-colors min-h-[40px]"
                 title="Total Poin Vitalitas"
               >
                 <Sparkles className="h-4 w-4 text-brand-600 shrink-0" />
                 <span>{(user?.total_points ?? 0).toLocaleString('id-ID')}</span>
-                <span className="hidden sm:inline">Poin</span>
+                <span>Poin</span>
               </button>
 
               {/* Reminders Bell Shortcut */}
               <button
                 type="button"
                 onClick={() => navigate('/settings?tab=reminders')}
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-surface-soft text-surface-sub hover:bg-surface-muted hover:text-surface-ink transition-colors"
+                className="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-surface-soft text-surface-sub hover:bg-surface-muted hover:text-surface-ink transition-colors shrink-0"
                 title="Pengingat Pencatatan"
                 aria-label="Pengingat Pencatatan"
               >
@@ -352,7 +352,7 @@ export default function AppLayout() {
               <button
                 type="button"
                 onClick={() => navigate('/settings')}
-                className="flex items-center gap-2.5 rounded-2xl bg-surface-soft hover:bg-surface-muted pl-2 pr-3 py-1.5 border border-surface-accent/50 transition-colors min-h-[44px]"
+                className="flex items-center gap-2.5 rounded-2xl bg-surface-soft hover:bg-surface-muted p-1 sm:pl-2 sm:pr-3 sm:py-1.5 border border-surface-accent/50 transition-colors min-h-[40px] sm:min-h-[44px] shrink-0"
                 title="Profil & Pengaturan Akun"
               >
                 <UserAvatar name={user?.name} photoUrl={user?.profile_photo_url} size="sm" />
@@ -449,4 +449,3 @@ export default function AppLayout() {
     </div>
   );
 }
-

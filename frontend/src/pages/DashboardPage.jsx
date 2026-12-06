@@ -313,23 +313,23 @@ export default function DashboardPage() {
           </div>
 
           {/* Streak & Points Summary Card */}
-          <div className="rounded-2xl bg-white/95 backdrop-blur-xs p-4 sm:p-5 border border-emerald-100 shadow-sm flex items-center justify-between gap-4 lg:min-w-[340px]">
-            <div className="flex items-center gap-3.5">
+          <div className="rounded-2xl bg-white/95 backdrop-blur-xs p-4 sm:p-5 border border-emerald-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 lg:min-w-[340px]">
+            <div className="flex items-center gap-3.5 min-w-0">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFDDB8] text-[#825100]">
                 <Flame className="h-6 w-6 fill-[#A36700] text-[#A36700]" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-base sm:text-lg font-extrabold text-[#825100]">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base sm:text-lg font-extrabold text-[#825100] whitespace-nowrap">
                     {dashboard?.current_streak ?? 0} Hari Beruntun!
                   </span>
-                  <span className="rounded-md bg-[#FFDDB8]/70 px-2 py-0.5 text-[11px] font-bold text-[#825100]">
+                  <span className="rounded-md bg-[#FFDDB8]/70 px-2 py-0.5 text-[11px] font-bold text-[#825100] whitespace-nowrap">
                     Rekor: {dashboard?.longest_streak ?? 0}h
                   </span>
                 </div>
                 <p className="text-xs text-surface-sub mt-0.5">
                   Total Poin Vitalitas:{' '}
-                  <strong className="text-brand-700">
+                  <strong className="text-brand-700 whitespace-nowrap">
                     {(dashboard?.total_points ?? 0).toLocaleString('id-ID')} Poin
                   </strong>
                 </p>
@@ -338,7 +338,7 @@ export default function DashboardPage() {
 
             <Link
               to="/gamification"
-              className="btn-primary px-3.5 py-2 text-xs shrink-0"
+              className="btn-primary px-3.5 py-2 text-xs shrink-0 w-full sm:w-auto justify-center"
             >
               <Award className="h-4 w-4" />
               <span>Prestasi</span>
@@ -579,11 +579,11 @@ export default function DashboardPage() {
       {/* ================= MIDDLE ROW: ACTIVE TARGETS + INLINE QUICK LOG WIDGET ================= */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left (7 cols): Target & Rutinitas Hari Ini */}
-        <div className="lg:col-span-7 card-surface p-5 sm:p-6 flex flex-col justify-between">
+        <div className="lg:col-span-7 min-w-0 card-surface p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-lg font-extrabold text-surface-ink">
                     Target & Rutinitas Aktif
                   </h2>
@@ -640,7 +640,7 @@ export default function DashboardPage() {
                           : 'bg-surface-soft/70 border-surface-accent/50 hover:bg-surface-soft'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
                         <div className="flex items-start gap-3 min-w-0">
                           <div
                             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold ${
@@ -662,7 +662,7 @@ export default function DashboardPage() {
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3
-                                className={`text-sm font-extrabold truncate ${
+                                className={`text-sm font-extrabold break-words ${
                                   isDone ? 'line-through text-surface-sub' : 'text-surface-ink'
                                 }`}
                               >
@@ -683,7 +683,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
 
-                        <div className="text-right shrink-0">
+                        <div className="flex items-center justify-between sm:block sm:text-right shrink-0 pl-12 sm:pl-0 gap-2">
                           <p className="text-xs font-extrabold text-surface-ink">
                             {formatNumberId(t.progress?.realized ?? 0)} /{' '}
                             {formatNumberId(t.target_value)} {t.unit}
@@ -712,7 +712,7 @@ export default function DashboardPage() {
           </div>
 
           {activeTargets.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-surface-hint">
                 Menampilkan {Math.min(5, activeTargets.length)} dari {activeTargets.length} target aktif
               </span>
@@ -728,7 +728,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right (5 cols): Widget "Catat Cepat " (Sesuai Figma Dashboard) */}
-        <div className="lg:col-span-5 card-surface p-5 sm:p-6 flex flex-col justify-between">
+        <div className="lg:col-span-5 min-w-0 card-surface p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -935,7 +935,7 @@ export default function DashboardPage() {
       {/* ================= BOTTOM ROW: WEEKLY CHART + RECENT LOGS & BADGES ================= */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left (7 cols): Tren Kepatuhan 7 Hari Terakhir */}
-        <div className="lg:col-span-7 card-surface p-5 sm:p-6 flex flex-col justify-between">
+        <div className="lg:col-span-7 min-w-0 card-surface p-5 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1008,7 +1008,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Right (5 cols): Aktivitas Terkini & Badge Terbaru */}
-        <div className="lg:col-span-5 card-surface p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-5 min-w-0 card-surface p-5 sm:p-6 flex flex-col justify-between space-y-5">
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-surface-ink">Aktivitas Terkini</h2>
@@ -1098,4 +1098,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
