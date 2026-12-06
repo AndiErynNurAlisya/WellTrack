@@ -166,8 +166,8 @@ npm test
 
 Program Studi Sistem Informasi, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Hasanuddin (2026):
 
-- Muhammad Alif Sakti (H071241018)
 - Andi Eryn Nur Alisya (H071241066)
-- Suci Sri Aulia (H071241067)
 - Andi Fa'athir Eka Saputra A.A. (H071241072)
 - Hanifah Atthahira Basir (H071241080)
+- Muhammad Alif Sakti (H071241018)
+- Suci Sri Aulia (H071241067)
