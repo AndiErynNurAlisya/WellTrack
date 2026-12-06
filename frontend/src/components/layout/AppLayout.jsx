@@ -27,6 +27,7 @@ import {
   getTodayDateString,
   getActiveTimezone,
   setActiveTimezone,
+  resetActiveTimezone,
   getTimezoneMeta,
   INDONESIA_TIMEZONES,
 } from '../../utils/dateUtils';
@@ -290,8 +291,7 @@ export default function AppLayout() {
                         <button
                           type="button"
                           onClick={() => {
-                            localStorage.removeItem('welltrack_timezone');
-                            window.dispatchEvent(new CustomEvent('welltrack:timezone-changed'));
+                            resetActiveTimezone();
                             setTzMenuOpen(false);
                           }}
                           className="w-full text-left px-3 py-1.5 text-[11px] text-slate-500 hover:text-brand-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-1.5"

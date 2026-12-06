@@ -83,6 +83,22 @@ export function setActiveTimezone(tzIana) {
 }
 
 /**
+ * Menghapus pilihan zona waktu tersimpan agar kembali mengikuti deteksi perangkat.
+ */
+export function resetActiveTimezone() {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(TIMEZONE_STORAGE_KEY);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('welltrack:timezone-changed', {
+        detail: { timezone: detectDeviceIndonesianTimezone() },
+      })
+    );
+  }
+}
+
+/**
  * Mengambil metadata zona waktu aktif (nama, singkatan WIB/WITA/WIT, UTC offset).
  */
 export function getTimezoneMeta(iana = getActiveTimezone()) {
