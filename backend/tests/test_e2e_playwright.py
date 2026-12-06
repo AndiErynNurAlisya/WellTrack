@@ -9,8 +9,8 @@ import pytest
 
 pytestmark = pytest.mark.e2e
 BASE_URL = "http://localhost:5173"
-TEST_EMAIL = "andi@gmail.com"
-TEST_PASS = "andi12345"
+TEST_EMAIL = "andierynalisya5@gmail.com"
+TEST_PASS = "andieryn"
 
 
 @pytest.fixture(scope="module")

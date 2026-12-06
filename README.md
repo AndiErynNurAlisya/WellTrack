@@ -30,24 +30,33 @@ Aplikasi pelacak dan manajemen kesehatan pribadi berbasis web (*Personal Health 
    - Perhitungan progres secara *real-time* (0%–100%) dan pembaruan status target (`draft`, `aktif`, `selesai`, `dibatalkan`, `terlewat`).
 
 6. **Pengingat & Notifikasi**
-   - Pengelolaan jadwal pengingat untuk aktivitas fisik, air, tidur, dan target harian.
-   - Mendukung notifikasi *in-app*, Notification API peramban, dan *Web Push* menggunakan VAPID (`pywebpush`) serta *Service Worker*.
+   - Pengelolaan jadwal pengingat untuk aktivitas fisik, air, tidur, dan target harian dengan konversi otomatis antar zona waktu Indonesia saat disimpan dan ditampilkan.
+   - Mendukung notifikasi *in-app*, Notification API peramban, dan *Web Push* menggunakan VAPID (`pywebpush`) serta *Service Worker* (`sw.js`).
 
 7. **Gamifikasi**
    - Poin vitalitas (Air +5, Aktivitas +10, Tidur +10, periode target tercapai +20, target selesai penuh +100) dengan batas anti-spam maksimal 5 entri berpoin per kategori per hari.
-   - Pelacakan *streak* harian berdasarkan zona waktu lokal serta koleksi lencana pencapaian (*badges*).
+   - Pelacakan *streak* harian berdasarkan zona waktu aktif (otomatis direset jika terlewat lebih dari 1 hari) serta koleksi lencana pencapaian (*badges*).
+
+8. **Dukungan Tiga Zona Waktu Resmi Indonesia**
+   - Mendukung **WIB (`Asia/Jakarta`)**, **WITA (`Asia/Makassar`)**, dan **WIT (`Asia/Jayapura`)** dengan deteksi awal otomatis serta pemilih zona waktu di header yang disinkronkan ke backend melalui header `X-Timezone`.
 
 ---
 
-## Teknologi yang Digunakan
+## Teknologi dan Daftar Library yang Digunakan
 
 | Lapisan | Teknologi |
 |---|---|
 | Frontend | React 18, Vite 5, Tailwind CSS 3, React Router v6, Axios, Recharts, Lucide React |
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, Pydantic v2, PyJWT, Bcrypt, PyWebPush, Alembic |
+| Backend | Python 3.11 / 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic v2, PyJWT, Bcrypt, PyWebPush |
 | Basis Data | PostgreSQL 15+ (Neon Serverless) |
-| Pengujian | Pytest, HTTPX, Playwright, Node Test Runner |
-| Deployment | Render (Backend), Vercel (Frontend), Neon (Database) |
+| Pengujian | Pytest, HTTPX, Playwright (`pytest-playwright`), Requests, Node.js Test Runner |
+| Deployment | Railway (Backend), Vercel (Frontend), Neon (Database) |
+
+### Daftar Pustaka (*Libraries*)
+
+- **Backend Produksi (`backend/requirements.txt`):** `fastapi>=0.115`, `uvicorn[standard]>=0.30`, `sqlalchemy>=2.0`, `psycopg[binary]>=3.2`, `pydantic>=2.7`, `pydantic-settings>=2.3`, `email-validator>=2.1`, `PyJWT>=2.8`, `bcrypt>=4.1`, `alembic>=1.13`, `tzdata`, `pywebpush>=2.0.0`.
+- **Backend Pengujian (`backend/requirements-dev.txt` & skrip API):** `pytest>=8.0`, `httpx>=0.27`, `pytest-playwright>=0.5.0`, serta `requests` (untuk `run_api_test.py`).
+- **Frontend (`frontend/package.json`):** `react` (`^18.3.1`), `react-dom` (`^18.3.1`), `react-router-dom` (`^6.27.0`), `axios` (`^1.7.7`), `recharts` (`^2.13.3`), `lucide-react` (`^0.454.0`), `vite` (`^5.4.10`), `@vitejs/plugin-react` (`^4.3.3`), `tailwindcss` (`^3.4.14`), `postcss` (`^8.4.47`), `autoprefixer` (`^10.4.20`).
 
 ---
 
@@ -56,7 +65,7 @@ Aplikasi pelacak dan manajemen kesehatan pribadi berbasis web (*Personal Health 
 ```text
 WellTrack/
 ├── backend/
-│   ├── alembic/              # Konfigurasi migrasi skema
+│   ├── alembic/              # Konfigurasi evolusi skema lanjutan
 │   ├── app/
 │   │   ├── api/v1/endpoints/ # Router REST API (/api/v1)
 │   │   ├── core/             # Konfigurasi, database, security, dependencies, scheduler, timeutils
@@ -64,10 +73,12 @@ WellTrack/
 │   │   ├── models/           # Model ORM SQLAlchemy (10 entitas)
 │   │   └── schemas/          # Skema validasi dan serialisasi Pydantic
 │   ├── scripts/              # Script create_tables, seed, dan smoke_test
-│   ├── tests/                # Unit test Pytest dan isolation check
+│   ├── tests/                # Unit test Pytest, test_e2e_playwright, dan isolation_check.sh
 │   ├── .env.example
 │   ├── requirements.txt
-│   └── requirements-dev.txt
+│   ├── requirements-dev.txt
+│   ├── run_api_test.py       # Suite pengujian integrasi seluruh endpoint API (59 kasus uji)
+│   └── run_e2e.py            # Skrip demo otomatis E2E Playwright (slow-motion)
 ├── frontend/
 │   ├── public/               # Aset statis dan Service Worker (sw.js)
 │   ├── src/
@@ -76,11 +87,12 @@ WellTrack/
 │   │   ├── pages/            # Halaman utama aplikasi (7 rute)
 │   │   ├── services/         # Klien HTTP Axios (api.js)
 │   │   └── utils/            # Konstanta, dateUtils, errorParser, webPush
-│   ├── tests/                # Pengujian utilitas frontend
+│   ├── tests/                # Pengujian unit utilitas frontend (timezone.test.js)
 │   ├── .env.example
 │   ├── package.json
-│   └── vercel.json
-└── render.yaml               # Konfigurasi deployment backend Render
+│   └── vercel.json           # Konfigurasi SPA routing Vercel
+├── dump.sql                  # Ekspor struktur 10 tabel & data dummy pengujian PostgreSQL
+└── render.yaml               # Cetak biru konfigurasi deployment alternatif (Render)
 ```
 
 ---
@@ -88,9 +100,9 @@ WellTrack/
 ## Menjalankan Secara Lokal
 
 ### Prasyarat
-- Python 3.10+ (disarankan 3.12)
+- Python 3.10+ (disarankan 3.11 / 3.12)
 - Node.js 18+ dan npm
-- Database PostgreSQL (misalnya Neon)
+- Database PostgreSQL (lokal atau Neon Serverless)
 
 ### 1. Menjalankan Backend (`backend/`)
 
@@ -112,13 +124,18 @@ Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya (`DATABASE_URL`, `S
 cp .env.example .env
 ```
 
-Inisialisasi tabel, isi data awal (template target dan badge), lalu jalankan server:
+Inisialisasi 10 tabel dan isi data awal (7 *template* target dan 6 *badge*), lalu jalankan server:
 
 ```bash
 python -m scripts.create_tables
 python -m scripts.seed
 uvicorn app.main:app --reload
 ```
+
+> **Alternatif Data Dummy (`dump.sql`):** Jika ingin langsung mengisi database lokal dengan struktur 10 tabel beserta data *dummy* pengujian, impor berkas `dump.sql` pada root repositori ke database PostgreSQL kosong:
+> ```bash
+> psql -U postgres -d <nama_database> -f dump.sql
+> ```
 
 Dokumentasi API interaktif (Swagger UI) dapat diakses melalui `http://127.0.0.1:8000/docs`.
 
@@ -139,14 +156,33 @@ Aplikasi frontend berjalan pada `http://localhost:5173`.
 
 ## Pengujian
 
-### Backend
+### 1. Unit Testing Backend (Tanpa Menyalakan Server)
 
 ```bash
 cd backend
-pytest tests -v
+pytest tests --ignore=tests/test_e2e_playwright.py --ignore=tests/test_errors.py -v
+pytest tests/test_errors.py -v
 ```
 
-### Frontend
+### 2. Integration & Isolation Test API *(Server Backend Harus Aktif di `127.0.0.1:8000`)*
+
+```bash
+cd backend
+python run_api_test.py
+bash tests/isolation_check.sh
+```
+
+### 3. End-to-End (E2E) Testing Playwright *(Server Backend & Frontend Harus Aktif)*
+
+```bash
+cd backend
+playwright install chromium
+pytest tests/test_e2e_playwright.py -v --headed
+# Atau mode demo presentasi (slow-motion):
+python run_e2e.py
+```
+
+### 4. Unit Testing Frontend
 
 ```bash
 cd frontend
@@ -155,10 +191,18 @@ npm test
 
 ---
 
-## Deployment
+## Deployment (Lingkungan Produksi Daring)
 
-- **Backend**: Dikonfigurasi melalui `render.yaml` (`rootDir: backend`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, *health check* `/health`).
-- **Frontend**: Dikonfigurasi untuk SPA *routing* melalui `frontend/vercel.json` (`npm run build` menghasilkan `dist/`). Pastikan `VITE_API_BASE_URL` diisi dengan URL `/api/v1` backend produksi dan `CORS_ORIGINS` pada backend menyertakan domain frontend.
+| Komponen | Platform | Tautan Akses | Keterangan |
+|---|---|---|---|
+| Aplikasi Web (Frontend) | Vercel | `https://well-track-six.vercel.app` | SPA React + Vite (HTTPS) |
+| Layanan API (Backend) | Railway | `https://welltrack-api-production-3f059ac3.up.railway.app` | FastAPI REST API (`/api/v1`) & Web Push Scheduler |
+| Dokumentasi API (Swagger) | Railway | `https://welltrack-api-production-3f059ac3.up.railway.app/docs` | Dokumentasi interaktif OpenAPI |
+| Pemeriksaan Kesehatan DB | Railway + Neon | `https://welltrack-api-production-3f059ac3.up.railway.app/health/db` | Verifikasi koneksi backend ke PostgreSQL Neon |
+| Basis Data Produksi | Neon PostgreSQL | *Dikelola privat via `DATABASE_URL`* | Database `welltrack_prod` (region Singapura `ap-southeast-1`) |
+
+- **Backend (Railway):** Dideploy dari direktori `/backend` (*builder* `Railpack Default`) dengan perintah awal `uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}` dan *health check* `/health`. Variabel `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`, `APP_TIMEZONE=Asia/Makassar`, `DEBUG=false`, serta kunci VAPID diatur pada tab *Variables* Railway. (`render.yaml` tetap tersedia di root repo sebagai konfigurasi cadangan.)
+- **Frontend (Vercel):** Dideploy dari direktori `frontend` menggunakan *build* Vite (`npm run build` → `dist/`) dan konfigurasi SPA *routing* pada `frontend/vercel.json`, dengan variabel `VITE_API_BASE_URL` mengarah ke URL `/api/v1` backend Railway dan `VITE_APP_TIMEZONE=Asia/Makassar`.
 
 ---
 
